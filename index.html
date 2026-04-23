@@ -85,15 +85,23 @@
     .obtn:hover { background: #f0f0f0; }
     .obtn.correct { background: #EAF3DE; color: #3B6D11; border-color: #639922; }
     .obtn.wrong   { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
+
+    /* 回饋 + 下一題 同一排 */
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 40px;
+      width: 100%;
+    }
     .feedback {
       font-size: 18px;
       font-weight: 600;
-      min-height: 28px;
-      text-align: center;
     }
     .nextbtn {
       display: none;
-      padding: 10px 32px;
+      padding: 8px 20px;
       font-size: 15px;
       border-radius: 10px;
       border: 1.5px solid #ccc;
@@ -101,6 +109,7 @@
       color: #333;
       cursor: pointer;
       font-weight: 500;
+      white-space: nowrap;
       transition: background 0.1s;
     }
     .nextbtn:hover { background: #e8e8e8; }
@@ -129,8 +138,11 @@
 
   <div class="question" id="qtxt">這個時鐘顯示幾點幾分？</div>
   <div class="options" id="opts"></div>
-  <div class="feedback" id="fb"></div>
-  <button class="nextbtn" id="nxtbtn" onclick="nextQ()">下一題 →</button>
+
+  <div class="feedback-row">
+    <div class="feedback" id="fb"></div>
+    <button class="nextbtn" id="nxtbtn" onclick="nextQ()">下一題 →</button>
+  </div>
 </div>
 
 <script>
@@ -271,6 +283,7 @@ function genWrongs(h,m){
 function nextQ(){
   answered=false;
   document.getElementById('fb').textContent='';
+  document.getElementById('fb').style.color='';
   document.getElementById('nxtbtn').classList.remove('show');
   const t=randTime();curH=t.h;curM=t.m;
   drawClock(curH,curM);
@@ -290,10 +303,12 @@ function check(h,m,btn){
   document.getElementById('tc').textContent=tc;
   const fb=document.getElementById('fb');
   if(h===curH&&m===curM){
-    btn.classList.add('correct');fb.style.color='#3B6D11';fb.textContent='✓ 答對了！';
+    btn.classList.add('correct');
+    fb.style.color='#3B6D11';fb.textContent='✓ 答對了！';
     cc++;document.getElementById('cc').textContent=cc;
   } else {
-    btn.classList.add('wrong');fb.style.color='#A32D2D';fb.textContent='✗ 正確答案是 '+fmt(curH,curM);
+    btn.classList.add('wrong');
+    fb.style.color='#A32D2D';fb.textContent='✗ 答案是 '+fmt(curH,curM);
     document.querySelectorAll('.obtn').forEach(b=>{
       if(b.textContent===fmt(curH,curM))b.classList.add('correct');
     });
