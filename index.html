@@ -27,90 +27,36 @@
       align-items: center;
       gap: 1.2rem;
     }
-    h1 {
-      font-size: 22px;
-      font-weight: 600;
-      color: #222;
-      letter-spacing: 1px;
-    }
-    .score-bar {
-      display: flex;
-      gap: 24px;
-      font-size: 14px;
-      color: #888;
-    }
+    h1 { font-size: 22px; font-weight: 600; color: #222; letter-spacing: 1px; }
+    .score-bar { display: flex; gap: 24px; font-size: 14px; color: #888; }
     .score-val { font-weight: 600; color: #333; }
     .level-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-size: 13px;
-      color: #888;
-      flex-wrap: wrap;
-      justify-content: center;
+      display: flex; gap: 6px; align-items: center;
+      font-size: 13px; color: #888; flex-wrap: wrap; justify-content: center;
     }
     .lbtn {
-      padding: 8px 16px;
-      font-size: 13px;
-      border-radius: 20px;
-      border: 2px solid;
-      cursor: pointer;
-      font-weight: 600;
-      transition: all 0.15s;
+      padding: 8px 16px; font-size: 13px; border-radius: 20px;
+      border: 2px solid; cursor: pointer; font-weight: 600; transition: all 0.15s;
     }
-    .question {
-      font-size: 20px;
-      font-weight: 600;
-      color: #222;
-      text-align: center;
-    }
-    .options {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+    .question { font-size: 20px; font-weight: 600; color: #222; text-align: center; }
+    .options { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .obtn {
-      padding: 10px 22px;
-      font-size: 17px;
-      border-radius: 10px;
-      border: 1.5px solid #ddd;
-      background: white;
-      color: #333;
-      cursor: pointer;
-      min-width: 88px;
-      font-weight: 500;
-      transition: background 0.1s;
+      padding: 10px 22px; font-size: 17px; border-radius: 10px;
+      border: 1.5px solid #ddd; background: white; color: #333;
+      cursor: pointer; min-width: 88px; font-weight: 500; transition: background 0.1s;
     }
     .obtn:hover { background: #f0f0f0; }
     .obtn.correct { background: #EAF3DE; color: #3B6D11; border-color: #639922; }
     .obtn.wrong   { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
-
-    /* 回饋 + 下一題 同一排 */
     .feedback-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      min-height: 40px;
-      width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; min-height: 40px; width: 100%;
     }
-    .feedback {
-      font-size: 18px;
-      font-weight: 600;
-    }
+    .feedback { font-size: 18px; font-weight: 600; }
     .nextbtn {
-      display: none;
-      padding: 8px 20px;
-      font-size: 15px;
-      border-radius: 10px;
-      border: 1.5px solid #ccc;
-      background: #f5f5f5;
-      color: #333;
-      cursor: pointer;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background 0.1s;
+      display: none; padding: 8px 20px; font-size: 15px; border-radius: 10px;
+      border: 1.5px solid #ccc; background: #f5f5f5; color: #333;
+      cursor: pointer; font-weight: 500; white-space: nowrap; transition: background 0.1s;
     }
     .nextbtn:hover { background: #e8e8e8; }
     .nextbtn.show { display: inline-block; }
@@ -119,12 +65,10 @@
 <body>
 <div class="card">
   <h1>🕐 認識時間</h1>
-
   <div class="score-bar">
     <span>答對 <span class="score-val" id="cc">0</span></span>
     <span>共答 <span class="score-val" id="tc">0</span> 題</span>
   </div>
-
   <div class="level-row">
     難度：
     <button class="lbtn" id="btn1" onclick="setLevel(1,this)">整點</button>
@@ -133,21 +77,61 @@
     <button class="lbtn" id="btn4" onclick="setLevel(4,this)">綜合</button>
     <button class="lbtn" id="btn5" onclick="setLevel(5,this)">無提示</button>
   </div>
-
   <canvas id="clock" width="300" height="300"></canvas>
-
   <div class="question" id="qtxt">這個時鐘顯示幾點幾分？</div>
   <div class="options" id="opts"></div>
-
   <div class="feedback-row">
     <div class="feedback" id="fb"></div>
     <button class="nextbtn" id="nxtbtn" onclick="nextQ()">下一題 →</button>
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
 <script>
 let level=1, cc=0, tc=0, answered=false, curH, curM;
+let toneReady=false;
 
+/* ── 音效設定 ── */
+// 答對：木琴音色，上升音階
+const correctSynth = new Tone.Synth({
+  oscillator: { type: 'triangle' },
+  envelope: { attack: 0.005, decay: 0.25, sustain: 0.05, release: 0.4 },
+  volume: -6
+}).toDestination();
+
+// 答錯：柔和低音，不嚇人
+const wrongSynth = new Tone.Synth({
+  oscillator: { type: 'sine' },
+  envelope: { attack: 0.01, decay: 0.3, sustain: 0.1, release: 0.5 },
+  volume: -8
+}).toDestination();
+
+async function ensureTone(){
+  if(Tone.context.state !== 'running'){
+    await Tone.start();
+  }
+  toneReady=true;
+}
+
+async function playCorrect(){
+  await ensureTone();
+  const now = Tone.now();
+  // C5 E5 G5 C6 — 上升大和弦琶音
+  [['C5',0],['E5',0.13],['G5',0.26],['C6',0.39]].forEach(([note,t])=>{
+    correctSynth.triggerAttackRelease(note, '16n', now+t);
+  });
+}
+
+async function playWrong(){
+  await ensureTone();
+  const now = Tone.now();
+  // G3 E3 — 下降兩音，低沉但溫和
+  [['G3',0],['E3',0.22]].forEach(([note,t])=>{
+    wrongSynth.triggerAttackRelease(note, '8n', now+t);
+  });
+}
+
+/* ── 難度按鈕顏色 ── */
 const COLORS={
   1:{bg:'#639922',border:'#639922',text:'white',offBg:'#EAF3DE',offBorder:'#639922',offText:'#3B6D11'},
   2:{bg:'#378ADD',border:'#378ADD',text:'white',offBg:'#E6F1FB',offBorder:'#378ADD',offText:'#185FA5'},
@@ -161,23 +145,16 @@ function applyBtnStyles(activeLevel){
     const btn=document.getElementById('btn'+i);
     const c=COLORS[i];
     if(i===activeLevel){
-      btn.style.background=c.bg;
-      btn.style.borderColor=c.border;
-      btn.style.color=c.text;
+      btn.style.background=c.bg; btn.style.borderColor=c.border; btn.style.color=c.text;
     } else {
-      btn.style.background=c.offBg;
-      btn.style.borderColor=c.offBorder;
-      btn.style.color=c.offText;
+      btn.style.background=c.offBg; btn.style.borderColor=c.offBorder; btn.style.color=c.offText;
     }
   });
 }
 
-function setLevel(l,btn){
-  level=l;
-  applyBtnStyles(l);
-  nextQ();
-}
+function setLevel(l,btn){ level=l; applyBtnStyles(l); nextQ(); }
 
+/* ── 畫鐘 ── */
 function drawClock(h,m){
   const canvas=document.getElementById('clock');
   const ctx=canvas.getContext('2d');
@@ -192,7 +169,6 @@ function drawClock(h,m){
   ctx.strokeStyle='#7F77DD';ctx.lineWidth=3.5;ctx.stroke();
 
   const showOuter=(level!==5);
-
   if(showOuter){
     for(let i=0;i<60;i++){
       const ang=(i*6-90)*Math.PI/180;
@@ -229,38 +205,31 @@ function drawClock(h,m){
     ctx.fillText(n,x,y);
   }
 
-  // 時針（紅，短）
   const hAng=((h%12)*30+m*0.5-90)*Math.PI/180;
   ctx.beginPath();
   ctx.moveTo(cx+Math.cos(hAng+Math.PI)*15,cy+Math.sin(hAng+Math.PI)*15);
   ctx.lineTo(cx+Math.cos(hAng)*65,cy+Math.sin(hAng)*65);
   ctx.strokeStyle='#cc2200';ctx.lineWidth=7;ctx.lineCap='round';ctx.stroke();
 
-  // 分針（藍，長）
   const mAng=(m*6-90)*Math.PI/180;
   ctx.beginPath();
   ctx.moveTo(cx+Math.cos(mAng+Math.PI)*18,cy+Math.sin(mAng+Math.PI)*18);
   ctx.lineTo(cx+Math.cos(mAng)*100,cy+Math.sin(mAng)*100);
   ctx.strokeStyle='#1a3ccc';ctx.lineWidth=7;ctx.lineCap='round';ctx.stroke();
 
-  // 中心點
   ctx.beginPath();ctx.arc(cx,cy,8,0,2*Math.PI);
   ctx.fillStyle='#e6c000';ctx.fill();
   ctx.strokeStyle='white';ctx.lineWidth=2.5;ctx.stroke();
 }
 
+/* ── 題目邏輯 ── */
 function randTime(){
   const h=Math.floor(Math.random()*12)+1;
   let m;
   if(level===1) m=0;
   else if(level===2) m=30;
-  else if(level===3){
-    const o=[5,10,15,20,25,35,40,45,50,55];
-    m=o[Math.floor(Math.random()*o.length)];
-  } else {
-    const o=[0,5,10,15,20,25,30,35,40,45,50,55];
-    m=o[Math.floor(Math.random()*o.length)];
-  }
+  else if(level===3){const o=[5,10,15,20,25,35,40,45,50,55];m=o[Math.floor(Math.random()*o.length)];}
+  else{const o=[0,5,10,15,20,25,30,35,40,45,50,55];m=o[Math.floor(Math.random()*o.length)];}
   return{h,m};
 }
 
@@ -273,10 +242,7 @@ function shuffle(a){
 
 function genWrongs(h,m){
   const used=new Set([fmt(h,m)]);const res=[];let t=0;
-  while(res.length<3&&t<200){
-    t++;const x=randTime();const k=fmt(x.h,x.m);
-    if(!used.has(k)){used.add(k);res.push(x);}
-  }
+  while(res.length<3&&t<200){t++;const x=randTime();const k=fmt(x.h,x.m);if(!used.has(k)){used.add(k);res.push(x);}}
   return res;
 }
 
@@ -306,12 +272,14 @@ function check(h,m,btn){
     btn.classList.add('correct');
     fb.style.color='#3B6D11';fb.textContent='✓ 答對了！';
     cc++;document.getElementById('cc').textContent=cc;
+    playCorrect();
   } else {
     btn.classList.add('wrong');
     fb.style.color='#A32D2D';fb.textContent='✗ 答案是 '+fmt(curH,curM);
     document.querySelectorAll('.obtn').forEach(b=>{
       if(b.textContent===fmt(curH,curM))b.classList.add('correct');
     });
+    playWrong();
   }
   document.getElementById('nxtbtn').classList.add('show');
 }
